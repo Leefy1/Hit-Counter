@@ -132,29 +132,10 @@ public final class FlashbackReplaySupport {
   private static Path findPlaybackSidecar() {
     Path directory = getFlashbackDataDirectory();
     if (directory == null) return null;
-    Path sidecarDirectory = directory.resolve("hit-counter");
-    if (!Files.isDirectory(sidecarDirectory)) return null;
     UUID replayId = getReplayIdentifier(invokeStatic("getReplayServer"));
-    if (replayId != null) {
-      Path exactMatch = sidecarDirectory.resolve("recording-" + replayId + SIDECAR_SUFFIX);
-      if (Files.isRegularFile(exactMatch)) return exactMatch;
-    }
-    try (var files = Files.list(sidecarDirectory)) {
-      return files
-          .filter(path -> path.getFileName().toString().endsWith(SIDECAR_SUFFIX))
-          .max(Comparator.comparingLong(FlashbackReplaySupport::lastModified))
-          .orElse(null);
-    } catch (IOException exception) {
-      return null;
-    }
-  }
-
-  private static long lastModified(Path path) {
-    try {
-      return Files.getLastModifiedTime(path).toMillis();
-    } catch (IOException exception) {
-      return 0L;
-    }
+    if (replayId == null) return null;
+    Path sidecar = directory.resolve("hit-counter").resolve("recording-" + replayId + SIDECAR_SUFFIX);
+    return Files.isRegularFile(sidecar) ? sidecar : null;
   }
 
   private static boolean isRecording() {
